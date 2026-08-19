@@ -1,0 +1,6 @@
+[submodule "ollama-with-openwebui"]
+	path = ollama-with-openwebui
+	url = https://github.com/Hyper-W/ollama-with-openwebui.git
+[submodule "mcp-on-containers"]
+	path = mcp-on-containers
+	url = https://github.com/Hyper-W/mcp-on-containers.git

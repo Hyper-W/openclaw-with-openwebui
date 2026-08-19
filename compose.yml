@@ -1,0 +1,65 @@
+include:
+  - path: ollama-with-openwebui/compose.yml
+  - path: mcp-on-containers/compose.yml
+
+services:
+  init-token:
+    build:
+      context: ./init-token
+    container_name: init-token
+    image: ghcr.io/hyper-w/openclaw-with-openwebui:init-token
+    env_file:
+      - TokenPath.env
+    volumes:
+      - type: volume
+        source: token_data
+        target: /token
+    restart: "no"
+
+  ollama:
+    ports: !reset []
+
+  openwebui:
+    command: ["bash", "-c", "export OPENAI_API_KEY=$$(cat $${TokenExportPath}) && ./start.sh" ]
+    env_file: !override
+      - OpenWebUI.env
+      - TokenPath.env
+    depends_on: !override
+      - openclaw
+    volumes:
+      - type: volume
+        source: openwebui_data
+        target: /app/backend/data
+      - type: volume
+        source: token_data
+        target: /token
+        read_only: true
+
+  openclaw:
+    build:
+      context: ./openclaw
+      args:
+        - OpenClawNodeVersion=${OpenClawNodeVersion:-lts}
+        - OpenClawVersion=${OpenClawVersion:-latest}
+    container_name: openclaw
+    ports:
+      - "18789:18789"
+    image: ghcr.io/hyper-w/openclaw-with-openwebui:openclaw-${OpenClawVersion:-latest}
+    depends_on:
+      - init-token
+      - ollama
+    env_file:
+      - TokenPath.env
+      - openclaw/OpenClaw.env
+    volumes:
+      - type: volume
+        source: token_data
+        target: /token
+        read_only: true
+    restart: always
+
+volumes:
+  token_data:
+    name: token_data
+  openwebui_data:
+    name: openwebui_data
